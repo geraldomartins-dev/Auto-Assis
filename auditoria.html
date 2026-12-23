@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#191d1e">
+  <meta name="description" content="Histórico de alterações e eventos operacionais do Auto+Assis.">
+  <title>Auditoria — Auto+Assis</title>
+  <script src="auth.js"></script>
+  <script src="auditoria-apresentacao.js"></script>
+  <link rel="stylesheet" href="product.css">
+  <script src="ui.js" defer></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+<style>
+    .audit-context { color:var(--muted); margin:12px 0; }
+    .audit-comparison { overflow-x:auto; margin-top:18px; }
+    .audit-comparison table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; }
+    .audit-comparison caption { text-align:left; font-weight:700; padding-bottom:10px; }
+    .audit-comparison th,.audit-comparison td { padding:12px; border-bottom:1px solid var(--line); text-align:left; overflow-wrap:anywhere; vertical-align:top; }
+    .audit-comparison thead { background:var(--surface); }
+    .audit-comparison .changed { border-left:3px solid #ff7433; }
+    .audit-comparison .changed td:last-child { font-weight:700; }
+    .audit-entry .audit-note { font-size:12px; margin-top:10px; }
+    .audit-support dl { display:grid; grid-template-columns:minmax(100px,1fr) 2fr; gap:8px; font-size:13px; }
+    .audit-support dd { margin:0; overflow-wrap:anywhere; }
+    @media(max-width:600px){.audit-entry{padding:12px}.audit-comparison th,.audit-comparison td{padding:8px 6px;font-size:12px}}
+  </style></head>
+<body>
+  <aside>
+    <div class="logo"><span class="mark">A+</span><span>Auto+Assis</span></div>
+    <div class="workspace-label"><span class="workspace-dot"></span><span><small>AMBIENTE</small>Oficina principal</span></div>
+    <nav></nav>
+    <div class="user profile-card">
+      <div class="profile-avatar" aria-hidden="true">G</div>
+      <div><strong data-user-name>Usuário</strong><small>Gerente</small></div>
+    </div>
+    <button type="button" onclick="apiAuth.logout()">Sair da conta</button>
+  </aside>
+  <main>
+    <header class="page-heading">
+      <div><h1>Registro de auditoria</h1><p>Consulte quem alterou os registros da oficina.</p></div>
+      <button id="atualizar" type="button">Atualizar registros</button>
+    </header>
+    <section class="product-surface">
+      <form id="filtros" class="audit-filters" data-dirty-guard="false">
+        <label>Ação<select id="acao"><option value="">Todas</option><option value="CRIAR">Cadastros realizados</option><option value="EDITAR">Cadastros atualizados</option><option value="EXCLUIR">Cadastros excluídos</option><option value="MOVIMENTAR">Movimentações de estoque</option><option value="STATUS">Mudanças de situação</option><option value="ARQUIVAR">Arquivamentos</option><option value="CONFIGURAR">Dados da oficina</option><option value="AJUSTAR">Ajustes de estoque</option><option value="REVISAR">Revisões de orçamento</option></select></label>
+        <label>Módulo<select id="entidade"><option value="">Todos</option><option value="estoque">Estoque</option><option value="peca">Peças</option><option value="equipe">Equipe</option><option value="servico">Serviços</option><option value="oficina">Oficina</option></select></label>
+        <button type="submit">Aplicar filtros</button>
+      </form>
+      <div id="estado" role="status" aria-live="polite">Carregando registros…</div>
+      <div id="lista" class="audit-list"></div>
+      <button id="mais" type="button" hidden>Carregar registros anteriores</button>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const lista = document.getElementById('lista');
+    const estado = document.getElementById('estado');
+    const mais = document.getElementById('mais');
+    let cursor = null;
+    let requisicaoAtual = 0;
+
+    function textoSeguro(valor) { return valor == null || valor === '' ? '—' : String(valor); }
+    function render(registro) {
+      const { acoes, modulos, perfis, comparar } = window.auditoriaApresentacao;
+      const card = document.createElement('article'); card.className = 'audit-entry';
+      const topo = document.createElement('header');
+      const acao = document.createElement('strong'); acao.className = 'status-badge'; acao.textContent = acoes[registro.acao] || 'Registro atualizado';
+      const data = document.createElement('time'); data.dateTime = registro.criadoEm; data.textContent = new Date(registro.criadoEm).toLocaleString('pt-BR');
+      topo.append(acao, data);
+      const titulo = document.createElement('h2'); titulo.textContent = registro.resumo;
+      const autor = document.createElement('p'); autor.textContent = 'Responsável: ' + textoSeguro(registro.usuarioNome) + ' · ' + (perfis[registro.usuarioTipo] || textoSeguro(registro.usuarioTipo));
+      const contexto = document.createElement('p'); contexto.className = 'audit-context'; contexto.textContent = 'Área: ' + (modulos[registro.entidade] || 'Oficina');
+      card.append(topo, titulo, autor, contexto);
+      const linhas = comparar(registro);
+      if (linhas.length) {
+        const container = document.createElement('div'); container.className = 'audit-comparison';
+        const tabela = document.createElement('table');
+        const legenda = tabela.createCaption(); legenda.textContent = 'Detalhes da alteração';
+        const cabecalho = tabela.createTHead().insertRow();
+        ['Informação', 'Antes', 'Depois'].forEach(texto => { const th = document.createElement('th'); th.scope = 'col'; th.textContent = texto; cabecalho.append(th); });
+        const corpo = tabela.createTBody();
+        linhas.forEach(linha => {
+          const tr = corpo.insertRow(); if (linha.alterado) tr.className = 'changed';
+          const campo = document.createElement('th'); campo.scope = 'row'; campo.textContent = linha.rotulo; tr.append(campo);
+          tr.insertCell().textContent = linha.anterior; tr.insertCell().textContent = linha.posterior;
+        });
+        container.append(tabela); card.append(container);
+        if (linhas.some(linha => linha.alterado)) { const nota = document.createElement('p'); nota.className = 'audit-note'; nota.textContent = 'As linhas com marca laranja indicam valores alterados.'; card.append(nota); }
+      }
+      const suporte = document.createElement('details'); suporte.className = 'audit-support';
+      const summary = document.createElement('summary'); summary.textContent = 'Informações para suporte';
+      const dl = document.createElement('dl');
+      [['Referência do registro', registro.entidadeId], ['E-mail do responsável', registro.usuarioEmail], ['Endereço de rede', registro.ip], ['Código de rastreamento', registro.requisicaoId]].forEach(([rotulo, valor]) => {
+        const dt = document.createElement('dt'); dt.textContent = rotulo; const dd = document.createElement('dd'); dd.textContent = textoSeguro(valor); dl.append(dt, dd);
+      });
+      suporte.append(summary, dl); card.append(suporte);
+      return card;
+    }
+    async function carregar(acrescentar = false) {
+      const requisicao = ++requisicaoAtual;
+      estado.textContent = 'Carregando registros…';
+      mais.disabled = true;
+      const params = new URLSearchParams({ limite: '50' });
+      const acao = document.getElementById('acao').value; const entidade = document.getElementById('entidade').value;
+      if (acao) params.set('acao', acao); if (entidade) params.set('entidade', entidade); if (acrescentar && cursor) params.set('antesDe', cursor);
+      try {
+        const resposta = await fetch(`/api/auditoria?${params}`); const corpo = await resposta.json();
+        if (requisicao !== requisicaoAtual) return;
+        if (!resposta.ok) throw new Error(corpo.erro || 'Não foi possível consultar a auditoria.');
+        if (!Array.isArray(corpo.registros)) throw new Error('O servidor retornou registros inválidos.');
+        if (!acrescentar) lista.replaceChildren();
+        corpo.registros.forEach((registro) => lista.appendChild(render(registro)));
+        cursor = corpo.proximoCursor; mais.hidden = !cursor;
+        estado.textContent = lista.children.length ? `${lista.children.length} registro(s) exibido(s).` : 'Nenhuma alteração encontrada.';
+      } catch (erro) {
+        if (requisicao !== requisicaoAtual) return;
+        estado.textContent = erro.message;
+        window.productUI?.notify(erro.message, 'error');
+      } finally {
+        if (requisicao === requisicaoAtual) mais.disabled = false;
+      }
+    }
+    document.getElementById('filtros').addEventListener('submit', (e) => { e.preventDefault(); cursor = null; carregar(false); });
+    document.getElementById('atualizar').addEventListener('click', () => { cursor = null; carregar(false); });
+    mais.addEventListener('click', () => carregar(true));
+    carregar();
+  </script>
+</body>
+</html>

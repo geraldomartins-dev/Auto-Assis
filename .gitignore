@@ -3,3 +3,9 @@ node_modules/
 .env.*
 !.env.example
 *.log
+backups/
+test-results/
+playwright-report/
+
+output/
+tmp/

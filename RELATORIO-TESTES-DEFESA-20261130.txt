@@ -1,0 +1,64 @@
+RELATORIO FINAL - MIGRACAO E NOVA VALIDACAO DO AUTO+ASSIS
+Data: 30/11/2026 (America/Sao_Paulo)
+Projeto: C:/Users/Gege/Documents/projeto oficina
+Versao: 1.6.0
+
+RESULTADO
+A pendencia de protecao da auditoria na instalacao normal foi resolvida. A migracao foi aplicada em autoassis_novo com backup previo. Os gatilhos auditoria_impedir_update e auditoria_impedir_delete foram conferidos, e tentativas de UPDATE e DELETE foram bloqueadas no proprio banco normal. Todos os cenarios executados novamente apos a migracao passaram.
+
+MIGRACAO E PRESERVACAO DOS DADOS
+- Aplicadas: 2026-11-17_pesquisas_satisfacao e 2026-11-17_auditoria_imutavel.
+- Execucao repetida: nenhuma migracao pendente.
+- Backup privado: backups/autoassis-2026-12-01T00-55-51-561Z.sql.bak (22009 bytes).
+- O nome do backup usa horario UTC; a operacao ocorreu em 30/11/2026 no horario de Sao Paulo.
+- O backup foi restaurado em banco temporario na instancia isolada da porta 43306. O conteudo das oito tabelas restauradas foi comparado por SHA-256 com o estado anterior a migracao: identico. Essa base de restauracao foi removida apos a verificacao.
+- No banco normal, foram preservados os registros e conteudos das tabelas: auditoria (31), configuracao_oficina (1), movimentacoes (8), pecas (6), pesquisas_satisfacao (1), solicitacoes (8) e usuarios (7).
+- schema_migrations passou de quatro para seis registros, correspondendo as duas migracoes aplicadas.
+- Os testes de bloqueio usaram apenas registros sinteticos inseridos dentro de transacoes e desfeitos por ROLLBACK. Nenhum registro real de auditoria foi alterado ou excluido, nem permaneceu registro sintetico no historico.
+
+TESTES REPETIDOS APOS A MIGRACAO
+1. npm run verify: 112 testes aprovados, zero falhas; sintaxe do servidor e scripts das paginas validados.
+2. npm run test:browser: 106 verificacoes reais concluidas, incluindo SQL, permissoes e navegacao nos tres perfis.
+3. npm run test:homologacao: 18 cenarios aprovados, zero falhas, cobrindo RF01-RF16 e RNF01-RNF04 e os cinco passos do slide 12.
+As contagens se sobrepoem e nao representam funcionalidades distintas a somar.
+
+COBERTURA FUNCIONAL
+Cadastro e autenticacao; recuperacao por SMTP local; equipe e revogacao de acesso; dashboard; cadastro, edicao e ajuste de pecas; entradas/saidas justificadas; concorrencia e saldo insuficiente; solicitacoes; OS presencial; orcamento versionado; aprovacao/rejeicao; execucao/conclusao; arquivamento; historico isolado por cliente; satisfacao; PDF; CSV; Excel; consultas; auditoria; temas; responsividade; arquivos privados; rollback; backup/restauracao e migracao idempotente.
+
+NOVO ENSAIO DO SLIDE 12
+1. Cliente criou conta e abriu solicitacao pela interface: PASSOU.
+2. Gerente analisou e enviou orcamento de R$ 450,00, com OS, versao 1 e SHA-256: PASSOU.
+3. Cliente aprovou pelo portal, com autoria da decisao: PASSOU.
+4. Mecanico iniciou a execucao e registrou saida de uma peca, sem acesso a precos; saldo de 5 para 4: PASSOU.
+5. Gerente gerou a OS e o termo em PDF e consultou a movimentacao na auditoria: PASSOU.
+Zero erros JavaScript no fluxo. O PDF de duas paginas foi renderizado e inspecionado visualmente: texto, valor, hash, decisao e campos de assinatura legiveis.
+O fluxo completo com criacoes e alteracoes foi repetido em base isolada com dados ficticios. Na instalacao normal, foram executadas a migracao autorizada, a comparacao dos dados, os testes transacionais de protecao e a conferencia de acesso.
+
+INSTALACAO NORMAL APOS A MIGRACAO
+Endereco: http://localhost:3000
+GET /api/saude: 200, status ok.
+Login, Termos de Uso e Politica de Privacidade: 200.
+Campos de login acessiveis e nenhum erro JavaScript nas paginas verificadas.
+Gatilhos presentes: auditoria_impedir_update (UPDATE) e auditoria_impedir_delete (DELETE).
+MySQL normal e servidor foram mantidos ativos. A instancia isolada de testes foi encerrada ao final.
+
+EVIDENCIAS NOVAS
+Pasta: output/validacao-pos-migracao-20261130/
+- migracao.log e migracao-repetida.log
+- dados-antes.json e validacao-banco-real.json (contagens e hashes, sem exportar conteudo pessoal no relatorio)
+- restauracao-backup-real.json
+- verify.log
+- integracao-browser.log
+- homologacao.log e homologacao-resultados.json
+- slide12-resultados.json e slide12-passo1.png a slide12-passo5.png
+- slide12-os-termo.pdf, pdf-slide12-1.png e pdf-slide12-2.png
+- movimentacoes-reais.xlsx, movimentacoes-reais.csv e faturamento-real.csv
+- ambiente-instalacao.json e instalacao-login.png
+O relatorio da verificacao anterior, em que a migracao ainda estava pendente, foi preservado em output/revisao-defesa-20261130/RELATORIO-ANTES-DA-MIGRACAO.txt.
+
+LIMITES
+Os resultados correspondem aos cenarios executados, nao a prova de ausencia de qualquer defeito. Recuperacao de senha foi testada com SMTP local, sem envio a provedor externo. Nao foram realizados SUS com participantes, carga prolongada ou impressao fisica. O bloqueio conferido e contra UPDATE/DELETE; a administracao do banco deve manter os gatilhos e permissoes apropriadas.
+
+ROTEIROS
+ROTEIRO-FALA-DEFESA.txt: fala simples para os tres ultimos slides.
+ROTEIRO-DEMONSTRACAO-COMPLETA.md: passos de demonstracao, atualizados para refletir a migracao e as evidencias atuais.

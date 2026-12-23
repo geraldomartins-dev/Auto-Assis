@@ -1,0 +1,28 @@
+ROTEIRO SIMPLES - DEFESA AUTO+ASSIS
+Sua parte: slides 12, 13 e 14
+
+SLIDE 12 - DEMONSTRAÇÃO DO SISTEMA
+Fala de abertura:
+"Agora vamos mostrar o funcionamento do Auto+Assis, acompanhando um atendimento entre cliente, gerente e mecânico. Cada perfil tem acesso às funções necessárias para sua atividade."
+
+Durante a demonstração:
+1. Cliente: "Primeiro, o cliente cria sua conta e abre uma solicitação, informando os dados do veículo e o problema."
+2. Gerente: "O gerente recebe a solicitação, coloca o atendimento em análise e envia o orçamento. O sistema registra o número da ordem de serviço e a versão da proposta."
+3. Cliente: "O cliente consulta o orçamento e pode aprovar ou recusar pelo próprio portal."
+4. Mecânico: "Depois da aprovação, o mecânico inicia o serviço e registra a saída das peças utilizadas, sem acessar os valores financeiros."
+5. Gerente: "Por fim, o gerente pode gerar a ordem de serviço e o termo de autorização em PDF, além de consultar quem realizou as alterações."
+
+Preparação antes de apresentar: deixar gerente e mecânico conectados em sessões separadas, uma peça com saldo disponível e a identidade da oficina completa. Os rótulos dos botões são Colocar em análise, Enviar orçamento, Confirmar orçamento, Aceitar, Iniciar serviço, Saída de material, Registrar movimentação, Gerar contrato e Imprimir / salvar PDF.
+A saída de peças é registrada manualmente. Para salvar o documento, escolher Salvar como PDF na impressão. Não encerrar a apresentação esperando que concluir o serviço desconte as peças automaticamente.
+
+SLIDE 13 - CONCLUSÃO
+"Com o Auto+Assis, conseguimos reunir o controle de estoque e o acompanhamento dos serviços em uma única plataforma. O sistema também controla o acesso por perfil e registra as alterações realizadas. Os testes internos verificaram esses recursos e a consistência das movimentações de estoque. Assim, os objetivos de desenvolvimento foram atendidos, enquanto a avaliação de usabilidade com usuários ficou preparada para uma próxima etapa."
+
+SLIDE 14 - LIMITAÇÕES E TRABALHOS FUTUROS
+"A principal limitação foi não conseguir realizar os testes de usabilidade com usuários finais dentro do prazo. Como próximos passos, propomos aplicar o questionário SUS com a equipe e os clientes e desenvolver relatórios preditivos para ajudar na reposição de peças. Agradecemos à banca pela atenção e estamos à disposição para as perguntas."
+
+LEMBRETES PARA RESPONDER À BANCA
+- SUS: questionário para avaliar a usabilidade; o protocolo foi definido, mas não foi aplicado com participantes.
+- Hash SHA-256: identifica a versão do orçamento e ajuda a conferir a proposta aprovada.
+- Bloqueio de linha: controla alterações simultâneas na mesma peça durante a movimentação.
+- Relatórios preditivos: proposta futura, não funcionalidade já disponível.

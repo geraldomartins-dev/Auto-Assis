@@ -1,229 +1,246 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+  <script src="auth.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <script src="auth.js"></script>
-  <title>Nova Movimentação — Auto+Assis</title>
+  <title>Nova movimentação — Auto+Assis</title>
+  <link rel="stylesheet" href="product.css">
   <style>
-    :root{
-      --bg:#0a0a0a;
-      --panel:#0f0f0f;
-      --accent:#ff6a00;
-      --white:#ffffff;
-      --muted:#cccccc;
-      --success:#22c55e;
-      --danger:#ff4d4d;
-      --radius:12px;
-      --shadow:0 8px 30px rgba(0,0,0,0.6);
-      font-family:Inter,system-ui,sans-serif;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{background:var(--bg);color:var(--white);}
-    a{text-decoration:none;color:var(--accent);}
-    a:hover{text-decoration:underline;}
-    .container{display:flex;height:100vh;}
-    aside{width:260px;background:var(--panel);padding:24px;display:flex;flex-direction:column;gap:18px;}
-    aside .logo{display:flex;align-items:center;gap:12px;font-weight:700;}
-    aside .logo .mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ffa257);display:flex;align-items:center;justify-content:center;color:var(--bg);font-weight:800;}
-    aside nav{flex:1;display:flex;flex-direction:column;gap:12px;}
-    aside nav a{display:block;padding:10px 14px;border-radius:10px;color:var(--white);}
-    aside nav a.active,aside nav a:hover{background:rgba(255,106,0,0.2);}
-    aside .user{margin-top:auto;padding:12px;border-radius:10px;background:rgba(255,255,255,0.05);text-align:center;}
-    aside button{margin-top:12px;padding:10px;border:none;border-radius:10px;background:rgba(255,77,77,0.2);color:var(--danger);cursor:pointer;transition:background 0.2s;}
-    aside button:hover{background:rgba(255,77,77,0.4);}
-    main{flex:1;padding:24px;overflow-y:auto;}
-    main h1{font-size:24px;margin-bottom:4px;}
-    main p{color:var(--muted);margin-bottom:18px;}
-    form{background:var(--panel);padding:24px;border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;max-width:900px;}
-    label{font-weight:600;margin-bottom:4px;}
-    .row{display:flex;gap:16px;}
-    select,input,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:var(--white);}
-    textarea{resize:vertical;min-height:100px;}
-    .tipo-buttons{display:flex;gap:12px;}
-    .tipo-btn{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);cursor:pointer;display:flex;justify-content:center;align-items:center;font-weight:600;transition:all .2s;}
-    .tipo-btn.active.entrada{background:rgba(34,197,94,0.2);color:var(--success);}
-    .tipo-btn.active.saida{background:rgba(255,77,77,0.2);color:var(--danger);}
-    .buttons{display:flex;justify-content:flex-end;gap:12px;}
-    .cancelar{padding:10px 16px;border-radius:10px;border:none;background:rgba(255,255,255,0.1);color:var(--white);cursor:pointer;}
-    .registrar{padding:10px 16px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--accent),#ff8a3d);color:var(--white);cursor:pointer;}
-    .cancelar:hover{background:rgba(255,255,255,0.2);}
-    .registrar:hover{opacity:.8;}
-	
-	option {
-      background-color: #141414;
-      color: #ffffff;
+    /* Layout do formulário alinhado à identidade compartilhada de product.css. */
+    .movement-sheet.form-box { padding: 0; }
+    .sheet-section { padding: 22px; border-bottom: 1px solid var(--rule); }
+    .sheet-section h2 { margin: 0 0 18px !important; }
+    .row { display: grid; grid-template-columns: minmax(0,3fr) minmax(0,1fr); gap: 18px; }
+    .field { align-content: start; }
+    .field input, .field select, .field textarea { width: 100%; }
+    .movement-sheet [hidden] { display: none !important; }
+    .tipo-buttons { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .tipo-btn { min-height: 52px; padding: 12px; border: 1px solid var(--rule-strong); background: var(--sheet-2); color: var(--ink); }
+    .tipo-btn.active.entrada { background: var(--green); border-color: var(--green); color: #fff; }
+    .tipo-btn.active.saida { background: var(--red); border-color: var(--red); color: #fff; }
+    .movement-help { margin-top: 14px; font-size: 12px; line-height: 1.5; }
+    .sheet-actions { display: flex; justify-content: flex-end; gap: 18px; padding: 20px 22px; }
+    .button-group { display: flex; flex-wrap: wrap; gap: 12px; }
+    .page-actions .movement-back-link { display: inline-flex; align-items: center; text-decoration: none; }
+    @media (max-width:760px) {
+      .row, .tipo-buttons { grid-template-columns: 1fr; }
+      .sheet-section { padding: 20px 16px; }
+      .sheet-actions { padding: 18px 16px; }
+      .button-group { width: 100%; }
+      .button-group button { flex: 1; }
     }
   </style>
+  <script src="ui.js" defer></script>
+  <meta name="theme-color" content="#151817">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-  <div class="container">
-    <aside>
-      <div class="logo"><span class="mark">A+</span> Auto+Assis</div>
-      <nav>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="estoque.html">Estoque</a>
-        <a href="movimentacao.html" class="active">Movimentações</a>
-        <a href="servicos.html">Serviços</a>
-        <a href="relatorio.html">Relatórios</a>
-        <a href="consultas.html">Consultas Rápidas</a>
-      </nav>
-      
-      <div class="user">
-        <strong id="nomeGerentePerfil">Administrador</strong><br>
-        <small style="color:var(--muted)">Gerente</small>
+  <aside>
+    <div class="logo"><span class="mark">A+</span><span>Auto+Assis</span></div>
+    <nav>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="estoque.html">Estoque</a>
+      <a href="movimentacao.html" class="active">Movimentações</a>
+      <a href="servicos.html">Serviços</a>
+      <a href="relatorio.html">Relatórios</a>
+      <a href="consultas.html">Consultas rápidas</a>
+      <a href="gerentes.html">Gerentes</a>
+    </nav>
+    <div class="user profile-card">
+      <div class="profile-avatar" aria-hidden="true">G</div>
+      <div><strong id="nomeGerentePerfil">Gerente</strong><small>Administrador</small></div>
+    </div>
+    <button id="sairBtn" type="button" onclick="fazerLogoff()">Sair da conta</button>
+  </aside>
+
+  <main>
+    <header class="page-heading">
+      <div>
+        <h1>Registrar movimentação</h1>
+        <p>Emita uma entrada ou saída com rastreabilidade. Cada lançamento atualiza o saldo e permanece no histórico operacional.</p>
       </div>
-      <button id="sairBtn" onclick="fazerLogoff()">Sair</button>
-    </aside>
+      <div class="page-actions">
+        <a class="button-secondary movement-back-link" href="movimentacao.html">Voltar às movimentações</a>
+      </div>
+    </header>
 
-    <main>
-      <h1>Movimentações de Estoque</h1>
-      <p>Registre entradas e saídas de peças</p>
-
-      <form id="movForm">
-        <h2>Nova Movimentação</h2>
-
-        <div>
-          <label>Tipo de Movimentação</label>
-          <div class="tipo-buttons">
-            <div class="tipo-btn entrada active" data-tipo="entrada">↑ Entrada</div>
-            <div class="tipo-btn saida" data-tipo="saida">↓ Saída</div>
-          </div>
+    <div class="movement-form-layout">
+      <form id="movForm" class="form-box movement-sheet">
+        <div class="sheet-meta" aria-label="Metadados do lançamento">
+          <div><span>Natureza</span><strong>LANÇAMENTO UNITÁRIO</strong></div>
+          <div><span>Data</span><strong id="dataRegistro">HOJE</strong></div>
+          <div><span>Responsável</span><strong>USUÁRIO LOGADO</strong></div>
         </div>
 
-        <div class="row">
-          <div style="flex:2;">
-            <label>Peça *</label>
-            <select id="pecaSelect" required>
-              <option value="">Selecione uma peça</option>
-            </select>
+        <section class="sheet-section" aria-labelledby="sec-direcao">
+          <h2 id="sec-direcao">Tipo de movimentação</h2>
+          <div class="section-fields">
+            <div class="tipo-buttons" role="group" aria-label="Tipo de movimentação">
+              <button type="button" class="tipo-btn entrada active" data-tipo="entrada" aria-pressed="true">Entrada de material</button>
+              <button type="button" class="tipo-btn saida" data-tipo="saida" aria-pressed="false">Saída de material</button>
+            </div>
+            <div class="movement-help">Entrada soma unidades ao saldo. Saída baixa unidades disponíveis e será recusada quando exceder o estoque atual.</div>
           </div>
-          <div style="flex:1;">
-            <label>Quantidade *</label>
-            <input type="number" id="quantidade" value="1" min="1" required>
+        </section>
+
+        <section class="sheet-section" aria-labelledby="sec-material">
+          <h2 id="sec-material">Material</h2>
+          <div class="section-fields">
+            <div class="row">
+              <div class="field">
+                <label for="pecaSelect">Peça *</label>
+                <select id="pecaSelect" required>
+                  <option value="">Carregando catálogo...</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="quantidade">Quantidade *</label>
+                <input type="number" id="quantidade" value="1" min="1" required inputmode="numeric">
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div>
-          <label>Observações</label>
-          <textarea id="obs" placeholder="Detalhes adicionais..."></textarea>
-        </div>
+        <section class="sheet-section" aria-labelledby="sec-justificativa">
+          <h2 id="sec-justificativa">Justificativa</h2>
+          <div class="section-fields">
+            <div class="field">
+              <label for="obs">Motivo da movimentação *</label>
+              <textarea id="obs" required maxlength="500" placeholder="Ex.: NF 4589, compra do fornecedor, aplicação na OS-1042 ou ajuste de inventário"></textarea>
+            </div>
+          </div>
+        </section>
 
-        <div class="buttons">
-          <button type="button" class="cancelar" id="cancelarBtn">Cancelar</button>
-          <button type="submit" class="registrar">Registrar Movimentação</button>
+        <div class="sheet-actions">
+          <span class="action-note">O lançamento não deve ser duplicado.</span>
+          <div class="button-group">
+            <button type="button" class="button-secondary" id="cancelarBtn">Cancelar</button>
+            <button type="submit" class="button-primary">Registrar movimentação</button>
+          </div>
         </div>
       </form>
-    </main>
-  </div>
+    </div>
+  </main>
 
-<script>
-    // --- LÓGICA DE PERFIL (Gaveta do Gerente) ---
-    const nomeLogado = localStorage.getItem('nomeGerenteLogado') || 'Administrador';
+  <script>
+    const nomeLogado = window.apiAuth.getUsuario()?.nome || 'Equipe da oficina';
     document.getElementById('nomeGerentePerfil').textContent = nomeLogado;
 
     function fazerLogoff() {
-        window.apiAuth.logout();
+      window.apiAuth.logout();
     }
 
-    let tipoSelecionado = "entrada";
+    let tipoSelecionado = 'entrada';
+    const tipoBotoes = document.querySelectorAll('.tipo-btn');
 
-    // 1. Alternar entre Entrada e Saída (Visual)
-    document.querySelectorAll(".tipo-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tipo-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        tipoSelecionado = btn.dataset.tipo;
+    function selecionarTipo(botao) {
+      tipoBotoes.forEach((item) => {
+        item.classList.remove('active');
+        item.setAttribute('aria-pressed', 'false');
+      });
+      botao.classList.add('active');
+      botao.setAttribute('aria-pressed', 'true');
+      tipoSelecionado = botao.dataset.tipo;
+    }
+
+    tipoBotoes.forEach((botao) => {
+      botao.addEventListener('click', () => selecionarTipo(botao));
+      botao.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selecionarTipo(botao);
+        }
       });
     });
 
-    // 2. BUSCAR PEÇAS DO BANCO DE DADOS (MYSQL via NODE.JS)
     async function popularPecaSelect() {
-        const select = document.getElementById('pecaSelect');
-        
-        try {
-            // Chamada para o seu servidor Node.js
-            const resposta = await fetch('http://localhost:3000/api/pecas');
-            if (!resposta.ok) throw new Error('Erro ao buscar dados do servidor');
-            
-            const pecas = await resposta.json();
-            
-            select.innerHTML = '<option value="" disabled selected>Selecione uma peça</option>';
-            
-            if (pecas.length === 0) {
-                select.innerHTML = '<option value="" disabled selected>Nenhuma peça no estoque!</option>';
-                return;
-            }
+      const select = document.getElementById('pecaSelect');
 
-            pecas.forEach(peca => {
-                const option = document.createElement('option');
-                // IMPORTANTE: usamos 'id' (que é PEC-001) como valor
-                option.value = peca.id; 
-                option.textContent = `${peca.nome} (${peca.id}) - Qtd: ${peca.quantidade}`;
-                select.appendChild(option);
-            });
-            
-            console.log("✅ Peças carregadas do banco de dados!");
-        } catch (erro) {
-            console.error("❌ Erro:", erro);
-            select.innerHTML = '<option value="" disabled>Erro ao carregar banco de dados</option>';
+      try {
+        const resposta = await fetch('/api/pecas');
+        if (!resposta.ok) throw new Error('Erro ao buscar dados do servidor');
+
+        const pecas = await resposta.json();
+        select.innerHTML = '<option value="" disabled selected>Selecione uma peça</option>';
+
+        if (pecas.length === 0) {
+          select.innerHTML = '<option value="" disabled selected>Nenhuma peça disponível no estoque</option>';
+          return;
         }
+
+        pecas.forEach((peca) => {
+          const option = document.createElement('option');
+          option.value = peca.id;
+          option.textContent = `${peca.nome} (${peca.id}) — saldo: ${peca.quantidade}`;
+          select.appendChild(option);
+        });
+      } catch (erro) {
+        console.error('Erro:', erro);
+        select.innerHTML = '<option value="" disabled>Erro ao carregar o catálogo</option>';
+      }
     }
 
-    // Chamada inicial ao carregar a página
+    const agora = new Date();
+    const dataHoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+    document.getElementById('dataRegistro').textContent = dataHoje.split('-').reverse().join('/');
     popularPecaSelect();
 
-    // 3. REGISTRAR MOVIMENTAÇÃO NO BANCO DE DADOS
-    document.getElementById("movForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      
-      const pecaId = document.getElementById("pecaSelect").value;
-      const quantidade = parseInt(document.getElementById("quantidade").value, 10);
-      const obs = document.getElementById("obs").value.trim();
-      const dataHoje = new Date().toISOString().split('T')[0]; // Formato YYYY-MM-DD
+    document.getElementById('movForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const pecaId = document.getElementById('pecaSelect').value;
+      const quantidade = Number(document.getElementById('quantidade').value);
+      const obs = document.getElementById('obs').value.trim();
+      if (!obs) { window.productUI?.notify('Informe o motivo da movimentação.', 'error'); return; }
 
       if (!pecaId) {
-        alert("Por favor, selecione uma peça.");
+        window.productUI?.notify('Selecione uma peça para continuar.', 'error');
+        return;
+      }
+      if (!Number.isSafeInteger(quantidade) || quantidade < 1) {
+        window.productUI?.notify('Informe uma quantidade inteira maior que zero.', 'error');
         return;
       }
 
-      const btnSubmit = e.target.querySelector('button[type="submit"]');
+      const btnSubmit = event.target.querySelector('button[type="submit"]');
       btnSubmit.disabled = true;
-      btnSubmit.textContent = "Registrando...";
+      btnSubmit.textContent = 'Registrando...';
 
       try {
-        // Envia a movimentação para o seu servidor Node.js
-        const resposta = await fetch('http://localhost:3000/api/movimentacoes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                tipo: tipoSelecionado,
-                pecaId: pecaId,
-                quantidade: quantidade,
-                data: dataHoje,
-                obs: obs
-            })
+        const resposta = await fetch('/api/movimentacoes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tipo: tipoSelecionado,
+            pecaId,
+            quantidade,
+            data: dataHoje,
+            obs
+          })
         });
 
         if (resposta.ok) {
-            alert(`Sucesso! Movimentação de ${tipoSelecionado} registrada.`);
-            window.location.href = "movimentacao.html";
+          window.productUI?.markSaved(document.getElementById('movForm'));
+          window.productUI?.notify(`Movimentação de ${tipoSelecionado} registrada.`, 'success');
+          setTimeout(() => { window.location.href = 'movimentacao.html'; }, 450);
         } else {
-            alert("Erro ao registrar no banco de dados.");
+          const dados = await resposta.json().catch(() => ({}));
+          window.productUI?.notify(dados.erro || 'Não foi possível registrar a movimentação.', 'error');
         }
       } catch (erro) {
-        console.error("Erro na submissão:", erro);
-        alert("Servidor fora do ar!");
+        console.error('Erro na submissão:', erro);
+        window.productUI?.notify('Servidor indisponível. Tente novamente.', 'error');
       } finally {
         btnSubmit.disabled = false;
-        btnSubmit.textContent = "Registrar Movimentação";
+        btnSubmit.textContent = 'Registrar movimentação';
       }
     });
 
-    // Botão Cancelar
-    document.getElementById("cancelarBtn").addEventListener("click", () => {
-      window.location.href = "movimentacao.html";
+    document.getElementById('cancelarBtn').addEventListener('click', () => {
+      window.location.href = 'movimentacao.html';
     });
-</script>
+  </script>
 </body>
 </html>

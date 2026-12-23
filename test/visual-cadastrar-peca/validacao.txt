@@ -1,0 +1,15 @@
+Validação visual do cadastro de peças
+Respostas de API simuladas; nenhum dado real foi modificado.
+
+OK mecanico / light / 1531px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK mecanico / light / 900px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK mecanico / light / 390px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK mecanico / dark / 1531px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK mecanico / dark / 900px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK mecanico / dark / 390px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK gerente / light / 1531px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK gerente / light / 900px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK gerente / light / 390px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK gerente / dark / 1531px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK gerente / dark / 900px: padrão do estoque, sem overflow, cadastro e edição preservados
+OK gerente / dark / 390px: padrão do estoque, sem overflow, cadastro e edição preservados

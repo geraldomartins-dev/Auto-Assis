@@ -1,0 +1,210 @@
+'use strict';
+// Banco aleatório isolado; internet externa bloqueada em todos os contextos de navegador.
+require('dotenv').config({ quiet: true });
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const mysql = require('mysql2/promise');
+const bcrypt = require('bcrypt');
+const net = require('node:net');
+const { chromium } = require('@playwright/test');
+const root = path.join(__dirname, '..');
+const output = path.resolve(process.env.TEST_OUTPUT_DIR || path.join(root, 'output', 'orcamento-versoes'));
+const database = `autoassis_test_${crypto.randomBytes(8).toString('hex')}`;
+const password = `Offline@Aa1${crypto.randomBytes(10).toString('hex')}`;
+const config = { host: process.env.DB_HOST || 'localhost', port: Number(process.env.DB_PORT || 3306), user: process.env.DB_USER || 'root', password: process.env.DB_PASSWORD || '', charset: 'utf8mb4' };
+assert(['localhost', '127.0.0.1', '::1'].includes(config.host), 'O teste sem internet exige banco local');
+let admin, db, server, pool, browser, base, checks = 0;
+const tokens = {}, results = [], networkAttempts = [], errors = [], contexts = [];
+const check = message => { checks++; results.push(message); console.log('OK ' + message); };
+async function api(method, route, body, role = 'gerente', expected = 200) {
+  const response = await fetch(base + route, { method, headers: { ...(tokens[role] ? { Authorization: 'Bearer ' + tokens[role] } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await response.json();
+  assert.equal(response.status, expected, `${method} ${route}: ${response.status} ${JSON.stringify(data)}`);
+  return data;
+}
+async function proposal(id, role = 'gerente') { return (await api('GET', '/api/solicitacoes', undefined, role)).find(item => Number(item.id) === id); }
+async function contextFor(role) {
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
+  contexts.push(context);
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === base) return route.continue();
+    networkAttempts.push(url.href);
+    return route.abort('internetdisconnected');
+  });
+  context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(base + '/login.html');
+  await page.locator('#email').fill(`${role}@offline.invalid`);
+  await page.locator('#password').fill(password);
+  await page.locator('#submitBtn').click();
+  await page.waitForURL(role === 'cliente' ? '**/cliente.html' : '**/dashboard.html');
+  check(`login ${role} com internet externa bloqueada`);
+  return { context, page };
+}
+async function offer(page, id, amount) {
+  await page.goto(`${base}/gerenciar_solicitacao.html?id=${id}`);
+  await page.getByRole('button', { name: 'Enviar orçamento', exact: true }).click();
+  await page.locator('#valorOrcamento').fill(String(amount));
+  await page.getByRole('button', { name: 'Confirmar orçamento', exact: true }).click();
+  await page.waitForURL('**/servicos.html');
+}
+async function pdf(page, context, id, version, hash) {
+  await page.goto(base + '/servicos.html');
+  const card = page.locator('.service-card').filter({ hasText: `SOL-${id}` }).first();
+  const popup = context.waitForEvent('page');
+  await card.getByRole('button', { name: 'Gerar contrato', exact: true }).click();
+  const doc = await popup;
+  await doc.locator('.document').waitFor();
+  const text = await doc.locator('body').innerText();
+  assert(text.includes(`versão ${version}`)); assert(text.includes(hash));
+  const style = await doc.locator('style').first().textContent();
+  await doc.pdf({ path: path.join(output, `orcamento-v${version}-teste.pdf`), format: 'A4', printBackground: true, preferCSSPageSize: true });
+  await doc.screenshot({ path: path.join(output, `orcamento-v${version}-tela.png`), fullPage: true });
+  await doc.close();
+  check(`PDF versão ${version} gerado localmente com hash SHA-256 correto`);
+  return style;
+}
+const fixture = { nomeCliente: 'Cliente Offline', emailCliente: 'cliente@offline.invalid', telefone: '11999999999', veiculo: 'Veículo de teste', ano: '2022', placa: 'ABC1D23', problema: 'Teste de revisão de orçamento sem internet.', urgencia: 'Média' };
+async function createPendingQuote(amount) {
+  const created = await api('POST', '/api/solicitacoes', fixture, 'cliente', 201);
+  await api('PUT', `/api/solicitacoes/${created.id}`, { status: 'Em Análise' });
+  await api('PUT', `/api/solicitacoes/${created.id}`, { status: 'Aguardando Aprovação', custoSugerido: amount });
+  return proposal(created.id);
+}
+async function run() {
+  fs.mkdirSync(output, { recursive: true });
+  admin = await mysql.createConnection({ ...config, multipleStatements: true });
+  await admin.query(fs.readFileSync(path.join(root, 'autoassis_db.sql'), 'utf8').replaceAll('autoassis_novo', database));
+  db = await mysql.createConnection({ ...config, database });
+  await db.execute("INSERT INTO usuarios(nome,email,senha,tipo) VALUES(?,?,?,'gerente')", ['Gerente Offline', 'gerente@offline.invalid', await bcrypt.hash(password, 12)]);
+  const probe = net.createServer();
+  await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  base = `http://127.0.0.1:${port}`;
+  Object.assign(process.env, { DB_NAME: database, NODE_ENV: 'development', FRONTEND_URL: base, CORS_ORIGIN: base, SMTP_USER: '', SMTP_PASSWORD: '' });
+  const application = require('../server'); pool = application.pool;
+  server = application.app.listen(port, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+  for (const role of ['gerente']) tokens[role] = (await api('POST', '/api/login', { email: `${role}@offline.invalid`, senha: password }, null)).token;
+  await api('POST', '/api/cadastro', { nome: 'Cliente Offline', email: 'cliente@offline.invalid', senha: password }, null, 201);
+  await api('POST', '/api/equipe', { nome: 'Mecânico Offline', email: 'mecanico@offline.invalid', senha: password, tipo: 'mecanico' }, 'gerente', 201);
+  for (const role of ['cliente', 'mecanico']) tokens[role] = (await api('POST', '/api/login', { email: `${role}@offline.invalid`, senha: password }, null)).token;
+  await api('PUT', '/api/configuracao-oficina', { nome: 'Oficina de teste offline', documento: '12345678901', telefone: '11999999999', email: 'oficina@offline.invalid', endereco: 'Rua de Teste, 100' });
+  const localChrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  browser = await chromium.launch({ headless: true, ...(fs.existsSync(localChrome) ? { executablePath: localChrome } : {}) });
+  const manager = await contextFor('gerente');
+  const client = await contextFor('cliente');
+  const mechanic = await contextFor('mecanico');
+  const probePage = await manager.context.newPage();
+  let externalFailed = false;
+  try { await probePage.goto('https://example.com/autoassis-offline-probe'); } catch { externalFailed = true; } finally { await probePage.close(); }
+  assert.equal(externalFailed, true); assert.equal(networkAttempts.length, 1);
+  check('acesso externo de controle falha; somente o servidor local permanece acessível');
+  await manager.page.goto(base + '/criarpeca.html');
+  await manager.page.locator('#nome').fill('Filtro Offline');
+  await manager.page.locator('#categoria').selectOption('Filtros');
+  await manager.page.locator('#quantidade').fill('5');
+  await manager.page.locator('#submitBtn').click();
+  await manager.page.waitForURL('**/estoque.html');
+  await manager.page.getByText('Filtro Offline', { exact: true }).waitFor();
+  check('cadastro e consulta de estoque funcionam sem acesso externo');
+  await client.page.goto(base + '/novasoli.html');
+  for (const [field, value] of Object.entries({ telefone: fixture.telefone, veiculo: fixture.veiculo, ano: fixture.ano, placa: fixture.placa, problema: fixture.problema })) await client.page.locator('#' + field).fill(value);
+  await client.page.locator('#btnSubmit').click();
+  await client.page.waitForURL('**/cliente.html');
+  const [requests] = await db.execute('SELECT id FROM solicitacoes ORDER BY id DESC LIMIT 1');
+  const id = Number(requests[0].id);
+  check('cliente registra solicitação pelo portal sem internet');
+  await manager.page.goto(`${base}/gerenciar_solicitacao.html?id=${id}`);
+  await manager.page.getByRole('button', { name: 'Colocar em análise', exact: true }).click();
+  await manager.page.waitForURL('**/servicos.html');
+  await offer(manager.page, id, 500);
+  const v1 = await proposal(id);
+  assert.equal(v1.orcamentoVersao, 1); assert.match(v1.orcamentoHash, /^[a-f0-9]{64}$/);
+  const styleV1 = await pdf(manager.page, manager.context, id, 1, v1.orcamentoHash);
+  await client.page.reload();
+  await client.page.getByText('Orçamento proposto · versão 1', { exact: false }).waitFor();
+  await manager.page.goto(`${base}/gerenciar_solicitacao.html?id=${id}`);
+  manager.page.once('dialog', dialog => dialog.accept());
+  await manager.page.getByRole('button', { name: 'Revisar orçamento', exact: true }).click();
+  await manager.page.getByRole('button', { name: 'Enviar orçamento', exact: true }).waitFor();
+  const reviewing = await proposal(id);
+  assert.equal(reviewing.status, 'Em Análise'); assert.equal(reviewing.orcamentoVersao, 1); assert.equal(reviewing.orcamentoHash, null);
+  await api('GET', `/api/solicitacoes/${id}/contrato`, undefined, 'gerente', 404);
+  await offer(manager.page, id, 650);
+  const v2 = await proposal(id);
+  assert.equal(v2.orcamentoVersao, 2); assert.equal(v2.osNumero, v1.osNumero); assert.notEqual(v2.orcamentoHash, v1.orcamentoHash);
+  const expectedHash = crypto.createHash('sha256').update(JSON.stringify({ id, osNumero: v2.osNumero, custoSugerido: '650.00', versao: 2 })).digest('hex');
+  assert.equal(v2.orcamentoHash, expectedHash);
+  check('revisão pelo mesmo formulário gera versão 2 e hash novo, mantendo o número da OS');
+  client.page.once('dialog', dialog => dialog.accept());
+  const staleResponse = client.page.waitForResponse(response => response.url().endsWith(`/api/solicitacoes/${id}`) && response.request().method() === 'PUT');
+  await client.page.getByRole('button', { name: 'Aceitar', exact: true }).click();
+  assert.equal((await staleResponse).status(), 409);
+  assert.equal((await proposal(id)).status, 'Aguardando Aprovação');
+  check('aba antiga com versão 1 não consegue aprovar a versão 2');
+  const styleV2 = await pdf(manager.page, manager.context, id, 2, v2.orcamentoHash);
+  assert.equal(styleV2, styleV1);
+  check('PDFs das versões 1 e 2 usam exatamente o mesmo estilo');
+  await api('POST', `/api/solicitacoes/${id}/revisar-orcamento`, {}, 'cliente', 403);
+  await api('POST', `/api/solicitacoes/${id}/revisar-orcamento`, {}, 'mecanico', 403);
+  await client.page.reload();
+  await client.page.getByText('Orçamento proposto · versão 2', { exact: false }).waitFor();
+  client.page.once('dialog', dialog => dialog.accept());
+  const approve = client.page.waitForResponse(response => response.url().endsWith(`/api/solicitacoes/${id}`) && response.request().method() === 'PUT');
+  await client.page.getByRole('button', { name: 'Aceitar', exact: true }).click();
+  assert.equal((await approve).status(), 200);
+  await api('POST', `/api/solicitacoes/${id}/revisar-orcamento`, {}, 'gerente', 409);
+  check('somente gerente revisa; cliente aprova a versão atual; orçamento aprovado não é reaberto');
+  await mechanic.page.goto(`${base}/gerenciar_solicitacao.html?id=${id}`);
+  await mechanic.page.getByRole('button', { name: 'Iniciar serviço', exact: true }).click();
+  await mechanic.page.waitForURL('**/servicos.html');
+  assert.equal((await proposal(id)).responsavel, 'Mecânico Offline');
+  check('execução e atribuição do responsável continuam funcionando sem internet');
+  const sameValue = await createPendingQuote(100);
+  const revisions = await Promise.all([1, 2].map(async () => { const r = await fetch(`${base}/api/solicitacoes/${sameValue.id}/revisar-orcamento`, { method: 'POST', headers: { Authorization: 'Bearer ' + tokens.gerente } }); return r.status; }));
+  assert.deepEqual(revisions.sort(), [200, 409]);
+  await api('PUT', `/api/solicitacoes/${sameValue.id}`, { status: 'Aguardando Aprovação', custoSugerido: 100 });
+  const sameV2 = await proposal(sameValue.id);
+  assert.equal(sameV2.orcamentoVersao, 2); assert.notEqual(sameV2.orcamentoHash, sameValue.orcamentoHash);
+  await api('POST', `/api/solicitacoes/${sameValue.id}/revisar-orcamento`, {});
+  await api('PUT', `/api/solicitacoes/${sameValue.id}`, { status: 'Aguardando Aprovação', custoSugerido: 110 });
+  assert.equal((await proposal(sameValue.id)).orcamentoVersao, 3);
+  check('revisões concorrentes não duplicam a ação; mesmo valor gera hash diferente; sequência chega à versão 3');
+  const beforeFailure = await createPendingQuote(200);
+  await db.query("CREATE TRIGGER falha_revisao BEFORE INSERT ON auditoria FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Falha de auditoria de teste'");
+  try { await api('POST', `/api/solicitacoes/${beforeFailure.id}/revisar-orcamento`, {}, 'gerente', 500); } finally { await db.query('DROP TRIGGER falha_revisao'); }
+  const afterFailure = await proposal(beforeFailure.id);
+  for (const key of ['status', 'orcamentoVersao', 'orcamentoHash', 'custoSugerido']) assert.equal(afterFailure[key], beforeFailure[key]);
+  check('falha real de auditoria desfaz toda a revisão');
+  const [audits] = await db.execute("SELECT acao,dadosAntes,dadosDepois FROM auditoria WHERE entidade='servico' AND entidadeId=? ORDER BY id", [String(id)]);
+  const json = value => typeof value === 'string' ? JSON.parse(value) : value;
+  assert(audits.some(a => a.acao === 'REVISAR' && json(a.dadosAntes).orcamentoVersao === 1));
+  assert(audits.some(a => json(a.dadosDepois).orcamentoVersao === 2 && Number(json(a.dadosDepois).custoSugerido) === 650));
+  check('auditoria registra revisão, versões e valores da proposta');
+  assert.deepEqual(errors, []);
+  assert.equal(networkAttempts.length, 1, 'A aplicação não pode depender de qualquer requisição externa');
+  check('nenhuma tela ou PDF precisou de recurso externo; a única tentativa externa foi a sonda bloqueada');
+  const checksums = JSON.parse(fs.readFileSync(path.join(output, 'documentos-preservados.json'), 'utf8'));
+  for (const [file, hash] of Object.entries(checksums)) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), hash, `Arquivo protegido alterado: ${file}`);
+  check('documentação, PDF entregue, template do contrato e estilos originais permanecem idênticos');
+  fs.writeFileSync(path.join(output, 'resultado-offline.json'), JSON.stringify({ checks, internetExterna: 'bloqueada em todos os contextos do navegador', servidor: 'local', banco: 'local e isolado', resultados: results, tentativasExternas: networkAttempts, errosJavaScript: errors, versao1: { numeroOs: v1.osNumero, versao: v1.orcamentoVersao, hash: v1.orcamentoHash }, versao2: { numeroOs: v2.osNumero, versao: v2.orcamentoVersao, hash: v2.orcamentoHash } }, null, 2), 'utf8');
+  console.log(`${checks} verificações de revisão e uso sem internet concluídas.`);
+}
+run().catch(error => { console.error(error.stack); process.exitCode = 1; }).finally(async () => {
+  await Promise.allSettled(contexts.map(context => context.close()));
+  await browser?.close();
+  if (server) await new Promise(resolve => server.close(resolve));
+  if (pool) await pool.end();
+  if (db) await db.end();
+  if (admin) {
+    if (!/^autoassis_test_[a-f0-9]{16}$/.test(database)) throw new Error('Nome de banco de teste inesperado');
+    await admin.query(`DROP DATABASE IF EXISTS \`${database}\``);
+    await admin.end();
+    console.log('Banco isolado de teste removido.');
+  }
+});

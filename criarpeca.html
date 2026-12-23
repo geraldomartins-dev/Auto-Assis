@@ -1,84 +1,107 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-   <meta name="viewport" content="width=device-width,initial-scale=1">
   <script src="auth.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Criar/Editar Peça — Auto+Assis</title>
+  <link rel="stylesheet" href="product.css">
+  <link rel="stylesheet" href="inventory.css">
   <style>
-    :root{
-      --bg:#0a0a0a; --panel:#0f0f0f; --accent:#ff6a00; --white:#ffffff;
-      --muted:#cccccc; --success:#22c55e; --danger:#ff4d4d; --radius:12px;
-      --shadow:0 8px 30px rgba(0,0,0,0.6);
-      font-family:Inter,system-ui,sans-serif;
+    /* Apenas o layout do formulário; identidade visual e shell vêm de product.css. */
+    .technical-sheet.form-box { padding: 0; }
+    .sheet-section { padding: 22px; border-bottom: 1px solid var(--rule); }
+    .sheet-section h2 { margin: 0 0 18px !important; }
+    .row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+    .row + .field { margin-top: 18px; }
+    .field { align-content: start; }
+    .technical-sheet [hidden] { display: none !important; }
+    .field input, .field select, .field textarea { width: 100%; }
+    .field small { color: var(--steel); font-size: 12px; line-height: 1.5; }
+    .field input:disabled, .field input[readonly] { background: var(--sheet-2) !important; color: var(--steel) !important; }
+    .span-8 { grid-column: span 8; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .row:has(> #codigoField[hidden]) > .span-8 { grid-column: 1 / -1; }
+    .sheet-actions { display: flex; justify-content: flex-end; padding: 20px 22px; }
+    .button-group { display: flex; flex-wrap: wrap; gap: 12px; }
+    .technical-sheet .inventory-form-status:not(:empty) { padding: 18px 22px 0; }
+    .page-actions .inventory-back-link { display: inline-flex; align-items: center; align-self: auto; margin: 0; text-decoration: none; }
+    @media (max-width: 760px) {
+      .row { grid-template-columns: 1fr; }
+      .span-8, .span-6, .span-4 { grid-column: auto; }
+      .sheet-section { padding: 20px 16px; }
+      .sheet-actions { padding: 18px 16px; }
+      .button-group { width: 100%; }
+      .button-group button { flex: 1; }
     }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{background:var(--bg);color:var(--white);font-family:Inter,sans-serif;}
-    .container{display:flex;height:100vh;}
-    aside{width:260px;background:var(--panel);padding:24px;display:flex;flex-direction:column;gap:18px;}
-    aside .logo{display:flex;align-items:center;gap:12px;font-weight:700;}
-    aside .logo .mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ffa257);display:flex;align-items:center;justify-content:center;color:var(--bg);font-weight:800;}
-    aside nav{flex:1;display:flex;flex-direction:column;gap:12px;}
-    aside nav a{display:block;padding:10px 14px;border-radius:10px;color:var(--white);text-decoration:none;}
-    aside nav a.active, aside nav a:hover{background:rgba(255,106,0,0.2);}
-    main{flex:1;padding:24px;overflow-y:auto;}
-    .form-box{background:var(--panel);padding:24px;border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:20px;max-width:600px;margin-top:12px;}
-    .row{display:flex;gap:18px;flex-wrap:wrap;}
-    .field{flex:1;display:flex;flex-direction:column;gap:6px;min-width:240px;}
-    .field label{font-size:14px;color:var(--white);}
-    .field input, .field select, .field textarea{
-      padding:12px;border-radius:10px;border:none;background:#141414;color:var(--white);
-      outline:none;border:1px solid rgba(255,255,255,0.1);
-    }
-    .field textarea{resize:vertical;min-height:90px;line-height:1.5;}
-    .buttons{display:flex;justify-content:flex-end;gap:12px;margin-top:12px;}
-    .buttons button{padding:10px 18px;border-radius:10px;border:none;cursor:pointer;transition:0.2s;}
-    .cancel{background:rgba(255,255,255,0.1);color:var(--white);}
-    .save{background:linear-gradient(90deg,var(--accent),#ff8a3d);color:var(--white);font-weight:bold;}
   </style>
+  <script src="ui.js" defer></script>
+  <meta name="theme-color" content="#151817">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-  <div class="container">
-    <aside>
-      <div class="logo"><span class="mark">A+</span> Auto+Assis</div>
-      <nav>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="estoque.html" class="active">Estoque</a>
-        <a href="movimentacao.html">Movimentações</a>
-        <a href="servicos.html">Serviços</a>
-        <a href="relatorio.html">Relatórios</a>
-        <a href="consultas.html">Consultas Rápidas</a>
-      </nav>
-      <div class="user"><strong></strong><br>Gerente</div>
-      <button onclick="window.location.href='login.html'" style="background:rgba(255,77,77,0.2); color:#ff4d4d; border:none; padding:10px; border-radius:10px; cursor:pointer;">Sair</button>
-    </aside>
+  <aside>
+    <div class="logo"><span class="mark">A+</span><span>Auto+Assis</span></div>
+    <nav>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="estoque.html" class="active">Estoque</a>
+      <a href="movimentacao.html">Movimentações</a>
+      <a href="servicos.html">Serviços</a>
+      <a href="relatorio.html">Relatórios</a>
+      <a href="consultas.html">Consultas rápidas</a>
+      <a href="gerentes.html">Gerentes</a>
+    </nav>
+    <div class="user profile-card">
+      <div class="profile-avatar" aria-hidden="true">G</div>
+      <div><strong>Gerente</strong><small>Administrador</small></div>
+    </div>
+    <button type="button" onclick="window.apiAuth.logout()">Sair da conta</button>
+  </aside>
 
-    <main>
-      <h1 id="pageTitle">Criar Nova Peça</h1>
-      <p id="pageLead">Preencha os dados da peça para adicionar ao estoque.</p>
-      
-      <form id="pecaForm" class="form-box">
-        <div class="row">
-            <div class="field" style="flex: 2;">
-                <label for="nome">Nome da Peça *</label>
-                <input id="nome" type="text" placeholder="Ex: Filtro de Óleo" required>
+  <main>
+    <header class="page-heading">
+      <div>
+        <h1 id="pageTitle">Cadastrar peça</h1>
+        <p id="pageLead">Informe os dados da peça e seu estoque inicial.</p>
+      </div>
+      <div class="page-actions">
+        <a class="button-secondary inventory-back-link" href="estoque.html">Voltar ao estoque</a>
+      </div>
+    </header>
+
+    <div class="part-form-layout">
+      <form id="pecaForm" class="form-box technical-sheet">
+
+        <section class="sheet-section" aria-labelledby="sec-identificacao">
+          <h2 id="sec-identificacao">Identificação</h2>
+          <div class="section-fields">
+            <div class="row">
+              <div class="field span-8">
+                <label for="nome">Nome da peça *</label>
+                <input id="nome" type="text" minlength="2" maxlength="100" placeholder="Ex.: Filtro de óleo" required>
+              </div>
+              <div class="field span-4" id="codigoField" hidden>
+                <label for="pecaId">ID do sistema</label>
+                <input id="pecaId" type="text" placeholder="Gerado automaticamente" disabled>
+              </div>
             </div>
-            <div class="field" style="flex: 1;">
-                <label for="pecaId">ID do Sistema</label>
-                <input id="pecaId" type="text" placeholder="Automático" disabled style="background:#1e1e1e; color:#888;">
-            </div>
-        </div>
-
-        <div class="field">
-            <label for="descricao">Descrição da Peça</label>
-            <textarea id="descricao" placeholder="Ex: Compatível com motores 1.0, usado em revisão preventiva..."></textarea>
-        </div>
-
-        <div class="row">
             <div class="field">
+              <label for="descricao">Descrição técnica</label>
+              <textarea id="descricao" maxlength="1000" placeholder="Aplicação, compatibilidade ou referência do fabricante"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="sheet-section" aria-labelledby="sec-classificacao">
+          <h2 id="sec-classificacao">Classificação</h2>
+          <div class="section-fields">
+            <div class="row">
+              <div class="field span-6">
                 <label for="categoria">Categoria *</label>
                 <select id="categoria" required>
-                  <option value="">Selecione a Categoria</option>
+                  <option value="">Selecione a categoria</option>
                   <option>Fluidos</option>
                   <option>Elétrica</option>
                   <option>Freios</option>
@@ -87,116 +110,164 @@
                   <option>Motor</option>
                   <option>Outros</option>
                 </select>
+              </div>
+              <div class="field span-6">
+                <label for="localizacao">Localização no estoque</label>
+                <input id="localizacao" type="text" maxlength="100" placeholder="Ex.: Prateleira B / Nível 2">
+              </div>
             </div>
-            <div class="field">
-                <label for="localizacao">Localização</label>
-                <input id="localizacao" type="text" placeholder="Ex: Prateleira B2">
-            </div>
-        </div>
+          </div>
+        </section>
 
-        <div class="row">
-            <div class="field">
-                <label for="quantidade">Qtd. Inicial/Atual *</label>
-                <input id="quantidade" type="number" min="0" value="1" required>
+        <section class="sheet-section" aria-labelledby="sec-controle">
+          <h2 id="sec-controle">Controle de estoque</h2>
+          <div class="section-fields">
+            <div class="row">
+              <div class="field span-4">
+                <label for="quantidade" id="quantidadeLabel">Quantidade inicial *</label>
+                <input id="quantidade" type="number" min="0" max="2147483647" step="1" value="1" required>
+                <a id="quantidadeAjusteLink" class="inventory-adjust-link" href="estoque.html" hidden>Ajustar quantidade</a>
+              </div>
+              <div class="field span-4">
+                <label for="min">Estoque mínimo</label>
+                <input id="min" type="number" min="0" max="2147483647" step="1" value="5">
+                <small>O sistema usa este valor para alertas de reposição.</small>
+              </div>
+              <div class="field span-4" data-manager-only>
+                <label for="preco">Preço unitário (R$)</label>
+                <input id="preco" type="number" step="0.01" min="0" max="99999999.99" value="0.00">
+              </div>
             </div>
-            <div class="field">
-                <label for="min">Qtd. Mínima (Alerta)</label>
-                <input id="min" type="number" min="0" value="5">
-            </div>
-        </div>
-        
-        <div class="field">
-            <label for="preco">Preço Unitário (R$)</label>
-            <input id="preco" type="number" step="0.01" value="0.00">
-        </div>
+          </div>
+        </section>
 
-        <div class="buttons">
-          <button type="button" class="cancel" onclick="window.location.href='estoque.html'">Cancelar</button>
-          <button type="submit" class="save" id="submitBtn">Salvar Peça</button>
+        <p id="pecaStatus" class="inventory-form-status" role="alert"></p>
+        <div class="sheet-actions">
+          <div class="button-group">
+            <button type="button" class="button-secondary" onclick="window.location.href='estoque.html'">Cancelar</button>
+            <button type="submit" class="button-primary" id="submitBtn">Salvar peça</button>
+          </div>
         </div>
       </form>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script>
     const form = document.getElementById('pecaForm');
     const submitBtn = document.getElementById('submitBtn');
     const pageTitle = document.getElementById('pageTitle');
     const pageLead = document.getElementById('pageLead');
-    
-    // Recupera o ID da peça que queremos editar (se houver)
-    const pecaEditandoId = localStorage.getItem('pecaEditandoId');
 
-    // Ao carregar a página, se houver um ID, busca os dados no banco
+    const usuarioAtual = window.apiAuth.getUsuario() || {};
+    const podeEditarPeca = window.apiAuth.can('inventory.write');
+    const podeEditarPreco = usuarioAtual.tipo === 'gerente';
+    const statusPeca = document.getElementById('pecaStatus');
+    const idInformado = new URLSearchParams(window.location.search).get('id') || localStorage.getItem('pecaEditandoId');
+    const pecaEditandoId = podeEditarPeca && /^[1-9]\d*$/.test(idInformado || '') && Number.isSafeInteger(Number(idInformado))
+      ? Number(idInformado) : null;
+    localStorage.removeItem('pecaEditandoId');
+    let pecaCarregada = !idInformado;
+
     window.addEventListener('load', async () => {
-        if (pecaEditandoId) {
-            pageTitle.textContent = "Editar Peça";
-            pageLead.textContent = "Altere as informações abaixo para atualizar o estoque.";
-            submitBtn.textContent = "Atualizar Peça";
-
-            try {
-                const resposta = await fetch('http://localhost:3000/api/pecas');
-                const pecas = await resposta.json();
-                const peca = pecas.find(p => p.id == pecaEditandoId);
-
-                if (peca) {
-                    document.getElementById('nome').value = peca.nome;
-                    document.getElementById('descricao').value = peca.descricao || '';
-                    document.getElementById('pecaId').value = peca.id; // Mostra o ID real
-                    document.getElementById('categoria').value = peca.categoria;
-                    document.getElementById('localizacao').value = peca.localizacao;
-                    document.getElementById('quantidade').value = peca.quantidade;
-                    document.getElementById('min').value = peca.min;
-                    document.getElementById('preco').value = peca.preco;
-                }
-            } catch (erro) {
-                console.error("Erro ao carregar dados da peça:", erro);
-            }
-        }
-    });
-
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        
-        const pecaData = {
-            nome: document.getElementById('nome').value.trim(),
-            descricao: document.getElementById('descricao').value.trim(),
-            categoria: document.getElementById('categoria').value,
-            localizacao: document.getElementById('localizacao').value.trim(),
-            quantidade: parseInt(document.getElementById('quantidade').value),
-            min: parseInt(document.getElementById('min').value),
-            preco: parseFloat(document.getElementById('preco').value) || 0.00,
-        };
-
-        submitBtn.textContent = "A guardar...";
+      if (idInformado && !pecaEditandoId) {
+        statusPeca.textContent = 'Não foi possível identificar a peça. Volte ao estoque e escolha uma peça para editar.';
         submitBtn.disabled = true;
-
-        // Se estiver editando, usa o método PUT e o ID na URL. Se não, usa POST.
-        const url = pecaEditandoId ? `http://localhost:3000/api/pecas/${pecaEditandoId}` : 'http://localhost:3000/api/pecas';
-        const method = pecaEditandoId ? 'PUT' : 'POST';
+        return;
+      }
+      if (pecaEditandoId) {
+        pageTitle.textContent = 'Editar peça';
+        pageLead.textContent = 'Atualize a identificação, a localização e o mínimo para reposição.';
+        submitBtn.textContent = 'Atualizar peça';
+        submitBtn.setAttribute('aria-label', 'Atualizar peça');
+        submitBtn.disabled = true;
+        document.getElementById('codigoField').hidden = false;
+        const quantidadeInput = document.getElementById('quantidade');
+        quantidadeInput.readOnly = true;
+        document.getElementById('quantidadeLabel').textContent = 'Quantidade atual';
+        const ajusteLink = document.getElementById('quantidadeAjusteLink');
+        ajusteLink.href = `estoque.html?ajustar=${pecaEditandoId}`;
+        ajusteLink.hidden = false;
 
         try {
-            const resposta = await fetch(url, {
-                method: method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(pecaData)
-            });
+          const resposta = await fetch('/api/pecas');
+          if (!resposta.ok) throw new Error('Não foi possível carregar a peça. Volte ao estoque e tente novamente.');
+          const pecas = await resposta.json();
+          if (!Array.isArray(pecas)) throw new Error('A resposta do estoque é inválida. Tente novamente.');
+          const peca = pecas.find((item) => item.id == pecaEditandoId);
 
-            if (resposta.ok) {
-                alert(pecaEditandoId ? "✅ Peça atualizada!" : "✅ Peça cadastrada!");
-                localStorage.removeItem('pecaEditandoId'); // Limpa após terminar
-                window.location.href = 'estoque.html';
-            } else {
-                alert("❌ Erro ao salvar dados.");
-                submitBtn.disabled = false;
-                submitBtn.textContent = "Salvar Peça";
+          if (!peca) throw new Error('Esta peça não foi encontrada. Volte ao estoque e atualize a lista.');
+            document.getElementById('nome').value = peca.nome;
+            document.getElementById('descricao').value = peca.descricao || '';
+            document.getElementById('pecaId').value = peca.id;
+            const categoria = document.getElementById('categoria');
+            if (peca.categoria && ![...categoria.options].some((option) => option.value === peca.categoria)) {
+              categoria.add(new Option(peca.categoria, peca.categoria));
             }
-        } catch (erro) {
-            console.error("Erro:", erro);
-            alert("Não foi possível conectar ao servidor.");
+            categoria.value = peca.categoria || '';
+            document.getElementById('localizacao').value = peca.localizacao || '';
+            document.getElementById('quantidade').value = peca.quantidade;
+            document.getElementById('min').value = peca.min;
+            if (podeEditarPreco) document.getElementById('preco').value = peca.preco;
+            pecaCarregada = true;
             submitBtn.disabled = false;
+        } catch (erro) {
+          statusPeca.textContent = erro.message || 'Não foi possível carregar a peça.';
         }
+      }
     });
-</script>
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!pecaCarregada) return;
+      statusPeca.textContent = '';
+
+      const pecaData = {
+        nome: document.getElementById('nome').value.trim(),
+        descricao: document.getElementById('descricao').value.trim(),
+        categoria: document.getElementById('categoria').value,
+        localizacao: document.getElementById('localizacao').value.trim(),
+        ...(!pecaEditandoId ? { quantidade: Number(document.getElementById('quantidade').value) } : {}),
+        min: Number(document.getElementById('min').value || 0),
+        ...(podeEditarPreco ? { preco: Number(document.getElementById('preco')?.value || 0) } : {}),
+      };
+
+      if ((!pecaEditandoId && (!Number.isSafeInteger(pecaData.quantidade) || pecaData.quantidade < 0 || pecaData.quantidade > 2147483647))
+        || !Number.isSafeInteger(pecaData.min) || pecaData.min < 0 || pecaData.min > 2147483647
+        || (podeEditarPreco && (!Number.isFinite(pecaData.preco) || pecaData.preco < 0))) {
+        statusPeca.textContent = 'Quantidade e mínimo devem ser números inteiros a partir de zero. Confira também o preço informado.';
+        return;
+      }
+
+      submitBtn.textContent = 'Salvando...';
+      submitBtn.disabled = true;
+
+      const url = pecaEditandoId ? `/api/pecas/${pecaEditandoId}` : '/api/pecas';
+      const method = pecaEditandoId ? 'PUT' : 'POST';
+
+      try {
+        const resposta = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pecaData)
+        });
+
+        if (resposta.ok) {
+          window.productUI?.markSaved(form);
+          const mensagem = pecaEditandoId ? 'Peça atualizada com sucesso.' : 'Peça cadastrada com sucesso.';
+          window.productUI?.notify(mensagem, 'success');
+          setTimeout(() => { window.location.href = 'estoque.html'; }, 450);
+        } else {
+          const dados = await resposta.json().catch(() => ({}));
+          statusPeca.textContent = dados.erro || 'Não foi possível salvar a peça.';
+          submitBtn.disabled = false;
+          submitBtn.textContent = pecaEditandoId ? 'Atualizar peça' : 'Salvar peça';
+        }
+      } catch (erro) {
+        statusPeca.textContent = 'Não foi possível conectar ao servidor. Seus dados continuam no formulário; tente novamente.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = pecaEditandoId ? 'Atualizar peça' : 'Salvar peça';
+      }
+    });
+  </script>
 </body>
 </html>

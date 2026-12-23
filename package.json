@@ -1,16 +1,27 @@
 {
   "name": "auto-assis",
-  "version": "1.0.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Sistema web para gestão de oficina automotiva.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test test/*.test.js",
+    "verify": "node --check server.js && npm run check:html && npm test",
+    "test:integration": "node scripts/test-integration.js",
+    "test:browser": "node scripts/test-integration.js --browser",
+    "check:html": "node scripts/check-inline-scripts.js",
+    "backup": "node scripts/backup-database.js",
+    "migrate": "node scripts/migrate.js",
+    "create-admin": "node scripts/create-admin.js",
+    "test:homologacao": "node --test --test-concurrency=1 test/homologacao/*.test.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24 <25"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -18,6 +29,6 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "mysql2": "^3.23.2",
-    "nodemailer": "^8.0.11"
+    "nodemailer": "^10.6.0"
   }
 }

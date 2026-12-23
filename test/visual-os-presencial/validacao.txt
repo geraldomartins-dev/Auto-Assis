@@ -1,0 +1,11 @@
+OS presencial — validação visual e funcional
+APIs simuladas; nenhum usuário ou atendimento real foi alterado.
+
+OK light / 1531px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
+OK light / 1100px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
+OK light / 900px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
+OK light / 390px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
+OK dark / 1531px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
+OK dark / 1100px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
+OK dark / 900px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
+OK dark / 390px: padrão visual, sem overflow, etapa inicial visível, vínculo do cliente e regras de orçamento.
